@@ -1,0 +1,26 @@
+﻿
+> node-streams-lab@1.0.0 test
+> node --test tests/api.test.js
+
+✔ GET /api/files возвращает только файлы {name,size} (215.3059ms)
+✔ GET /api/media возвращает MIME и тип медиа (7.6039ms)
+✔ GET /api/stream: без Range — 200, полный поток и Content-Length (162.8692ms)
+✔ GET /api/stream: bytes=0-99 — 206, включительный диапазон 100 байт (32.5592ms)
+✔ GET /api/stream: открытый Range bytes=1048576- отдаёт чанк 1 МиБ (26.8616ms)
+✔ GET /api/stream: хвост и end за пределом файла обрезаются до fileSize-1 (10.3397ms)
+✔ GET /api/stream: недопустимые и выходящие за файл Range — 416 с bytes */size (22.0338ms)
+✔ GET /api/stream: 404 для несуществующего файла (5.0071ms)
+✔ Path Traversal в /api/stream отклоняется с 400 (20.5949ms)
+✔ GET /api/archive без files — 400 JSON, ZIP не начинается (6.6306ms)
+✔ GET /api/archive: безопасность и существование проверяются до ZIP-ответа (16.7206ms)
+✔ GET /api/archive?files=stream-notes.txt (строка) — ZIP содержит файл и manifest.txt (41.5436ms)
+✔ GET /api/archive с несколькими files: массив, MIME, байты и manifest (30.6772ms)
+✔ GET /api/archive: один файл, переданный дважды, не дублируется (13.9255ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1590.7909

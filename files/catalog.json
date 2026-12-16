@@ -1,0 +1,10 @@
+{
+  "collection": "streams-lab",
+  "items": [
+    { "id": 1, "name": "тарелка глубокая", "price": 2500, "available": true },
+    { "id": 2, "name": "кружка", "price": 2000, "available": true },
+    { "id": 3, "name": "ваза", "price": 4000, "available": false },
+    { "id": 4, "name": "тарелка объемная", "price": 3500, "available": true }
+  ],
+  "generatedFor": "Практическая работа node-streams-lab"
+}

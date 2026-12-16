@@ -1,0 +1,19 @@
+Полезные команды практической работы
+====================================
+
+npm install                  установить зависимости
+npm run benchmark            замерить буферизацию и потоки на файле 64 МиБ
+npm start                    запустить сервер на http://localhost:3000
+npm run dev                  запустить сервер с nodemon
+npm test                     проверить API автотестами
+
+Примеры API
+-----------
+GET /api/media
+GET /api/files
+GET /api/stream/stream-demo.mp4
+GET /api/stream/stream-demo.mp4   с заголовком Range: bytes=1048576-
+GET /api/archive?files=stream-notes.txt&files=catalog.json
+
+Защита пути: имя файла не должно содержать /, \, .. или абсолютный путь.
+Архив собирается сразу в HTTP-ответ; manifest.txt создаётся в памяти.

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="node-streams-lab — медиаплеер с HTTP Range и потоковый ZIP-архиватор на Node.js."
+    />
+    <title>Streams Lab — файлы, которые текут без ожидания</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Streams Lab — на главную">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span class="brand-text">
+            <strong>Streams Lab</strong>
+            <small>Node.js · HTTP · ZIP</small>
+          </span>
+        </a>
+        <div class="live-pill"><span class="live-dot" aria-hidden="true"></span> сервер запущен</div>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div class="hero-copy">
+            <span class="eyebrow">Практическая работа №4.1</span>
+            <h1>Файлы, которые <em>текут</em> без ожидания.</h1>
+            <p>
+              Медиаплеер с перемоткой по HTTP Range и ZIP-архиватор, который собирает
+              архив прямо в ответе сервера — без временных файлов на диске.
+            </p>
+            <ul class="metric-row" aria-label="Ключевые технологии">
+              <li><strong>206</strong><span>Partial Content</span></li>
+              <li><strong>64 КБ</strong><span>буфер потока</span></li>
+              <li><strong>0</strong><span>временных файлов ZIP</span></li>
+            </ul>
+          </div>
+          <div class="hero-code" aria-label="Пример HTTP-обмена">
+            <div class="code-title"><span></span><span></span><span></span><small>HTTP · перемотка</small></div>
+            <pre><code><span class="c-key">GET</span> /api/stream/stream-demo.mp4
+<span class="c-dim">Range:</span> bytes=1048576-
+
+<span class="c-ok">206</span> Partial Content
+<span class="c-dim">Content-Range:</span> bytes 1048576-2097151/8133751
+<span class="c-dim">Content-Length:</span> 1048576
+<span class="c-dim">Content-Type:</span> video/mp4</code></pre>
+            <div class="code-status"><span class="pulse"></span> pipeline(read → gzip → write)</div>
+          </div>
+        </section>
+
+        <section class="workspace" aria-label="Медиаплеер и архиватор">
+          <article class="panel player-panel" aria-labelledby="media-heading">
+            <header class="panel-head">
+              <div>
+                <span class="step">01 · Медиа</span>
+                <h2 id="media-heading">Плеер с перемоткой</h2>
+              </div>
+              <span class="badge">Range → 206</span>
+            </header>
+
+            <div class="video-shell">
+              <video id="videoPlayer" controls playsinline preload="metadata">
+                Ваш браузер не поддерживает видео.
+              </video>
+              <audio id="audioPlayer" controls preload="metadata" hidden>
+                Ваш браузер не поддерживает аудио.
+              </audio>
+            </div>
+
+            <div class="now-playing">
+              <span class="playing-icon" aria-hidden="true">▶</span>
+              <div>
+                <strong id="selectedMediaName">Загрузка медиатеки…</strong>
+                <span id="selectedMediaMeta">—</span>
+              </div>
+            </div>
+
+            <div id="mediaList" class="media-list" aria-label="Файлы медиатеки"></div>
+
+            <p class="hint">
+              <span class="hint-mark" aria-hidden="true">i</span>
+              <span>
+                Перемотайте таймлайн на середину. В DevTools → Network появятся запросы
+                <code>206 Partial Content</code> с заголовками <code>Content-Range</code>
+                и <code>Content-Length</code>.
+              </span>
+            </p>
+          </article>
+
+          <article class="panel archive-panel" aria-labelledby="archive-heading">
+            <header class="panel-head">
+              <div>
+                <span class="step">02 · Архив</span>
+                <h2 id="archive-heading">ZIP на лету</h2>
+              </div>
+              <span class="badge badge-warm">archiver · stream</span>
+            </header>
+
+            <form id="archiveForm" method="GET" action="/api/archive">
+              <div class="form-toolbar">
+                <p>Отметьте файлы для архива. Внутри также будет <code>manifest.txt</code>.</p>
+                <div class="toolbar-actions">
+                  <button id="selectAll" class="text-button" type="button">Выбрать все</button>
+                  <span aria-hidden="true">·</span>
+                  <button id="clearSelection" class="text-button" type="button">Снять все</button>
+                </div>
+              </div>
+
+              <fieldset class="file-fieldset">
+                <legend class="sr-only">Файлы для упаковки в ZIP</legend>
+                <div id="fileList" class="file-list" aria-live="polite">
+                  <p class="loading-line">Загружаем список файлов…</p>
+                </div>
+              </fieldset>
+
+              <div class="form-footer">
+                <p id="selectionSummary" class="selection-summary" aria-live="polite">—</p>
+                <button id="downloadButton" class="download-button" type="submit">
+                  <span>Скачать ZIP</span>
+                  <span class="download-arrow" aria-hidden="true">↓</span>
+                </button>
+              </div>
+              <p id="formMessage" class="form-message" role="status" aria-live="polite"></p>
+            </form>
+
+            <p class="hint">
+              <span class="hint-mark" aria-hidden="true">i</span>
+              <span>
+                Выбранные файлы читаются потоками и сразу уходят в HTTP-ответ.
+                Валидация имён и существования выполняется до первых байт архива.
+              </span>
+            </p>
+          </article>
+        </section>
+
+        <section class="pipeline-section" aria-labelledby="pipeline-heading">
+          <div>
+            <span class="step">Под капотом</span>
+            <h2 id="pipeline-heading">Один поток данных — три задачи</h2>
+          </div>
+          <div class="pipeline-cards">
+            <article>
+              <span class="pipeline-num">01</span>
+              <h3><code>pipeline()</code></h3>
+              <p>Связывает чтение, gzip и запись, передаёт ошибки и закрывает дескрипторы при обрыве.</p>
+            </article>
+            <article>
+              <span class="pipeline-num">02</span>
+              <h3><code>206</code> + <code>Range</code></h3>
+              <p>Байты 0–99 — это 100 байт. Сервер отдаёт только нужный кусок и разрешает перемотку.</p>
+            </article>
+            <article>
+              <span class="pipeline-num">03</span>
+              <h3><code>archiver</code></h3>
+              <p>Упаковывает файлы порциями в ответ. Никаких временных ZIP-файлов в tmp/.</p>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <span>node-streams-lab · практическая работа</span>
+        <span>Express · Node.js Streams · HTTP Range · Archiver</span>
+      </footer>
+    </div>
+    <script src="/app.js"></script>
+  </body>
+</html>

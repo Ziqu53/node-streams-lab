@@ -1,0 +1,32 @@
+﻿OK UI: / → 200; hero, два рабочих блока и списки отрисованы
+OK UI: 1 медиафайл; 4 чекбокса с именами и размерами; по умолчанию выбраны все
+OK video metadata: video/mp4 · 7,76 МБ · 0:12
+OK seek (перемотка в середину): currentTime = 6.000 s из 12.000s
+NETWORK /api/stream responses:
+   {"status":206,"range":"bytes=0-","contentRange":"bytes 0-1048575/8133751","contentLength":"1048576","type":"video/mp4"}
+   {"status":206,"range":"bytes=4227072-","contentRange":"bytes 4227072-5275647/8133751","contentLength":"1048576","type":"video/mp4"}
+   {"status":206,"range":"bytes=4489216-","contentRange":"bytes 4489216-5537791/8133751","contentLength":"1048576","type":"video/mp4"}
+   {"status":206,"range":"bytes=4751360-","contentRange":"bytes 4751360-5799935/8133751","contentLength":"1048576","type":"video/mp4"}
+   {"status":206,"range":"bytes=5013504-","contentRange":"bytes 5013504-6062079/8133751","contentLength":"1048576","type":"video/mp4"}
+   {"status":206,"range":"bytes=5275648-","contentRange":"bytes 5275648-6324223/8133751","contentLength":"1048576","type":"video/mp4"}
+   {"status":206,"range":"bytes=5537792-","contentRange":"bytes 5537792-6586367/8133751","contentLength":"1048576","type":"video/mp4"}
+   {"status":206,"range":"bytes=5734400-","contentRange":"bytes 5734400-6782975/8133751","contentLength":"1048576","type":"video/mp4"}
+OK Chrome: Range → 206 Partial Content + Content-Range + Content-Length; перемотка спровоцировала новые Range-запросы
+OK воспроизведение после перемотки: currentTime = 6.82 s
+OK screenshot docs/screenshots/04-web-ui.png
+OK UI: пустой выбор блокирует кнопку и показывает подсказку
+OK UI: «Выбрать все» → 4 из 4
+OK UI: выбраны 3 файла через чекбоксы: catalog.json, ceramic.jpg, stream-notes.txt
+OK download: bundle.zip 15163 bytes; entries: [ 'catalog.json', 'ceramic.jpg', 'manifest.txt', 'stream-notes.txt' ]
+--- manifest.txt ---
+node-streams-lab — архив собран на лету
+Дата сборки (UTC): 2026-12-16T12:29:31.042Z
+Файлов в архиве: 3
+
+1. catalog.json — 462 байт
+2. ceramic.jpg — 15108 байт
+3. stream-notes.txt — 1146 байт
+-------------------
+OK docs/bundle.zip: выбранные 3 файла + manifest.txt, содержимое файлов совпадает побайтно
+OK browser console errors: 0
+ALL_STREAMS_BROWSER_TESTS_PASSED
