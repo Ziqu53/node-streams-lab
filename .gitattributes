@@ -1,0 +1,8 @@
+# Keep the demonstration files byte-identical across systems.
+files/*.txt text eol=lf
+files/*.json text eol=lf
+*.mp4 binary
+*.zip binary
+*.jpg binary
+*.png binary
+*.pdf binary

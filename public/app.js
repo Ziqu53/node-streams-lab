@@ -16,6 +16,73 @@
 
   const state = { media: [], files: [], currentMedia: null };
 
+  const offset = document.getElementById("offset");
+  const headers = document.getElementById("headers");
+  const request = document.getElementById("requestRange");
+  const seek = document.getElementById("seek");
+  const status = document.getElementById("serverStatus");
+  function playerForCurrentItem() {
+    return state.currentMedia?.kind === "audio" ? audio : video;
+  }
+
+  seek.addEventListener("click", () => {
+    const player = playerForCurrentItem();
+    if (Number.isFinite(player.duration)) player.currentTime = player.duration / 2;
+  });
+
+  request.addEventListener("click", async () => {
+    if (!state.currentMedia || !offset.reportValidity()) return;
+    const item = state.currentMedia;
+    const first = offset.valueAsNumber;
+    const last = Math.min(first + 99, item.size - 1);
+    request.disabled = true;
+    headers.textContent = "Запрашиваем байты…";
+    try {
+      const result = await fetch("/api/stream/" + encodeURIComponent(item.name), {
+        headers: { Range: "bytes=" + first + "-" + last },
+        cache: "no-store",
+      });
+      if (result.status !== 206) {
+        await result.body?.cancel();
+        throw new Error("HTTP " + result.status);
+      }
+      const bytes = await result.arrayBuffer();
+      if (state.currentMedia !== item) return;
+      headers.textContent = [
+        "Range: bytes=" + first + "-" + last,
+        "",
+        "206 Partial Content",
+        "Content-Range: " + result.headers.get("Content-Range"),
+        "Content-Length: " + result.headers.get("Content-Length"),
+        "Получено байт: " + bytes.byteLength,
+      ].join("\n");
+    } catch (error) {
+      if (state.currentMedia === item) headers.textContent = "Запрос не выполнен. " + error.message;
+    } finally {
+      request.disabled = !state.currentMedia?.size;
+    }
+  });
+
+  const metrics = {
+    delta: [74.12, 11.82, "МБ"],
+    peak: [133.80, 71.63, "МБ"],
+    time: [2838.3, 3224.5, "мс"],
+  };
+  document.querySelectorAll("[data-metric]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const [buffer, stream, unit] = metrics[button.dataset.metric];
+      const max = Math.max(buffer, stream);
+      const format = (v) => v.toFixed(unit === "мс" ? 1 : 2).replace(".", ",") + " " + unit;
+      document.querySelectorAll("[data-metric]").forEach((b) =>
+        b.setAttribute("aria-pressed", String(b === button))
+      );
+      document.getElementById("firstValue").textContent = format(buffer);
+      document.getElementById("secondValue").textContent = format(stream);
+      document.getElementById("bufferBar").style.width = (buffer / max) * 100 + "%";
+      document.getElementById("streamBar").style.width = (stream / max) * 100 + "%";
+    });
+  });
+
   const formatSize = (bytes) => {
     if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(2).replace(".", ",")} МБ`;
     const digits = bytes < 10 * 1024 ? 2 : 1;
@@ -24,6 +91,7 @@
 
   const formatDuration = (seconds) => {
     if (!Number.isFinite(seconds)) return "";
+    seconds = Math.round(seconds);
     const mins = Math.floor(seconds / 60);
     const secs = Math.round(seconds % 60).toString().padStart(2, "0");
     return `${mins}:${secs}`;
@@ -38,6 +106,7 @@
   function updateMediaMeta() {
     if (!state.currentMedia) return;
     const duration = formatDuration(state.currentMedia.kind === "video" ? video.duration : audio.duration);
+    seek.disabled = !duration;
     selectedMediaMeta.textContent = [
       state.currentMedia.mime,
       formatSize(state.currentMedia.size),
@@ -59,6 +128,10 @@
     player.src = `/api/stream/${encodeURIComponent(item.name)}`;
     player.load();
     state.currentMedia = item;
+    offset.max = Math.max(0, item.size - 1);
+    offset.value = 0;
+    request.disabled = !item.size;
+    headers.textContent = "Пример запроса\nRange: bytes=0-99";
     selectedMediaName.textContent = item.name;
     updateMediaMeta();
 
@@ -107,6 +180,7 @@
   }
 
   function updateSelectionSummary() {
+    formMessage.textContent = "";
     const selected = checkedBoxes();
     const totalBytes = selected.reduce((sum, input) => sum + Number(input.dataset.size), 0);
     selectionSummary.replaceChildren();
@@ -154,6 +228,7 @@
       const icon = document.createElement("span");
       icon.className = "file-icon";
       icon.setAttribute("aria-hidden", "true");
+      icon.dataset.type = file.name.split(".").pop().toLowerCase();
       icon.textContent = (file.name.split(".").pop() || "FILE").toUpperCase().slice(0, 4);
 
       const name = document.createElement("span");
@@ -190,7 +265,7 @@
       return;
     }
     formMessage.classList.remove("error");
-    formMessage.textContent = `Формируем bundle.zip: ${selected.length} файл(ов) + manifest.txt. Поток уже пошёл…`;
+    formMessage.textContent = "Запрос на скачивание bundle.zip отправлен.";
     downloadButton.disabled = true;
     window.setTimeout(() => {
       downloadButton.disabled = checkedBoxes().length === 0;
@@ -207,12 +282,16 @@
 
   Promise.all([getJson("/api/media"), getJson("/api/files")])
     .then(([media, files]) => {
+      status.textContent = "Сервер доступен";
+      status.dataset.ready = "yes";
       state.media = media;
       state.files = files;
       renderMedia();
       renderFiles();
     })
     .catch((error) => {
+      status.textContent = "Нет соединения";
+      status.dataset.ready = "no";
       console.error("Не удалось загрузить данные лаборатории:", error);
       selectedMediaName.textContent = "Ошибка загрузки данных";
       selectedMediaMeta.textContent = "Откройте страницу через запущенный Express-сервер.";
